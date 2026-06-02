@@ -1,0 +1,105 @@
+---
+title: "Setting up the Skillara AI PostgreSQL database"
+sidebarTitle: "Database"
+description: "Configure PostgreSQL with Prisma for Skillara AI's server-side User, CV, and FormCache models. Run migrations and understand the schema."
+---
+
+Skillara AI uses Prisma ORM with PostgreSQL for server-side data persistence. The database is optional — Firebase Firestore handles user CV storage client-side without any backend involvement. The PostgreSQL schema provides a foundation for server-side CV management, including user accounts, stored CV HTML, and anonymous session caching, and becomes relevant when you want durable server-side records or plan to build features like public CV sharing.
+
+## Schema overview
+
+The Prisma schema at `backend/prisma/schema.prisma` defines three models.
+
+### `User`
+
+Stores registered user accounts. Supports both local password-based auth and Google sign-in via Firebase.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `Int` | Auto-incremented primary key |
+| `name` | `String` | Display name |
+| `email` | `String` | Unique — used as the primary identifier for local auth |
+| `password` | `String?` | Optional bcrypt hash — only present for local (non-Google) accounts |
+| `googleId` | `String?` | Unique — Firebase UID for Google sign-in accounts |
+| `photoURL` | `String?` | Profile photo URL |
+| `emailVerified` | `Boolean` | Defaults to `false` |
+| `createdAt` | `DateTime` | Set automatically on creation |
+| `updatedAt` | `DateTime` | Updated automatically on every change |
+| `cvs` | `CV[]` | One-to-many relation to the `CV` model |
+
+### `CV`
+
+Stores the generated HTML for each CV, along with the original form data and metadata.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `Int` | Auto-incremented primary key |
+| `userId` | `Int` | Foreign key referencing `User.id` |
+| `title` | `String` | User-defined label, e.g. `"CV for CompuTrabajo"` |
+| `html` | `String` | Full HTML of the designed CV (stored as `Text`) |
+| `htmlATS` | `String?` | Optional ATS-optimised plain HTML variant (stored as `Text`) |
+| `style` | `String` | Template name: `moderno`, `clasico`, `minimalista`, or `creativo` |
+| `mode` | `String` | Generation mode: `"designed"` (default) or `"ats"` |
+| `formData` | `Json` | Complete form data JSON used to generate the CV |
+| `prompt` | `String?` | Last edit instruction submitted by the user |
+| `isPublic` | `Boolean` | Whether the CV is publicly accessible — defaults to `false` |
+| `viewCount` | `Int` | Public view counter — defaults to `0` |
+| `createdAt` | `DateTime` | Set automatically on creation |
+| `updatedAt` | `DateTime` | Updated automatically on every change |
+
+### `FormCache`
+
+Caches in-progress form data for anonymous (unauthenticated) browser sessions, identified by a client-generated session ID.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `String` | UUID primary key, generated automatically |
+| `sessionId` | `String` | Unique browser session identifier |
+| `formData` | `Json` | Cached form data for the session |
+| `html` | `String?` | Optional last-generated HTML for the session (stored as `Text`) |
+| `createdAt` | `DateTime` | Set automatically on creation |
+| `updatedAt` | `DateTime` | Updated automatically on every change |
+
+## Running migrations
+
+Make sure `DATABASE_URL` is set in `backend/.env`, then apply all pending migrations with:
+
+```bash
+cd backend
+npx prisma migrate deploy
+```
+
+This command is safe to run in production — it only applies migrations that haven't been applied yet and never modifies already-applied ones.
+
+## Viewing and editing data
+
+Prisma Studio provides a browser-based GUI for reading and editing records in your database:
+
+```bash
+cd backend
+npx prisma studio
+```
+
+Studio opens at `http://localhost:5555` and shows tables for all three models.
+
+## Migration history
+
+The repository contains three migrations that must all be applied in order.
+
+<Steps>
+  <Step title="20260404011911_agregar_tablas — Initial tables">
+    Creates the initial `User` and `CV` tables. At this stage, `User` has only `id`, `name`, `email`, and `createdAt`. The `CV` table has `id`, `userId`, `html`, `prompt`, `createdAt`, and `updatedAt`. A unique index is added on `User.email` and a foreign key constraint links `CV.userId` to `User.id`.
+  </Step>
+
+  <Step title="20260519043841_add_cv_profiles — CV profile fields">
+    Expands the `CV` table with `formData`, `htmlATS`, `isPublic`, `mode`, `style`, `title`, and `viewCount`. Adds `emailVerified`, `googleId`, `password`, `photoURL`, and `updatedAt` to the `User` table, and creates a unique index on `User.googleId`. Also creates and immediately drops a transitional `CVProfile` table that was superseded in the same migration.
+  </Step>
+
+  <Step title="20260526020718_cambio_para_que_funcione_cache — FormCache table">
+    Adds the `FormCache` table with `id` (UUID), `sessionId` (unique), `formData`, `html`, `createdAt`, and `updatedAt`. This enables caching form state for anonymous sessions without requiring a user account.
+  </Step>
+</Steps>
+
+<Note>
+  The database is not required to run Skillara AI in its default configuration. The React frontend uses Firebase Firestore for user CV persistence, and the backend can generate and return CV HTML without storing anything. Set up PostgreSQL only if you need server-side CV management, durable anonymous session caching, or plan to build public CV sharing features.
+</Note>

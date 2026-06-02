@@ -1,0 +1,122 @@
+{
+  "projectType": "saas",
+  "projectName": "Skillara AI",
+  "projectDescription": "An AI-powered CV builder that generates, styles, and exports professional resumes using multiple LLM models through a React frontend and Express backend.",
+  "theme": "luma",
+  "primaryColor": "#2563EB",
+  "lightColor": "#EFF6FF",
+  "darkColor": "#1E293B",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Using Skillara AI",
+            "pages": [
+              "guides/cv-builder",
+              "guides/templates",
+              "guides/ai-suggestions",
+              "guides/ats-mode",
+              "guides/pdf-export"
+            ]
+          },
+          {
+            "group": "User Accounts",
+            "pages": [
+              "guides/authentication",
+              "guides/dashboard"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "resources/ats-guide",
+              "resources/job-platforms",
+              "resources/labor-rights",
+              "resources/faq"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication"
+            ]
+          },
+          {
+            "group": "CV Endpoints",
+            "pages": [
+              "api/cv-generate",
+              "api/cv-edit",
+              "api/cv-suggest",
+              "api/cv-pdf"
+            ]
+          },
+          {
+            "group": "Data Models",
+            "pages": [
+              "api/cv-form-data",
+              "api/cv-types"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Self-Hosting",
+        "groups": [
+          {
+            "group": "Deployment",
+            "pages": [
+              "self-hosting/setup",
+              "self-hosting/environment-variables",
+              "self-hosting/database",
+              "self-hosting/ai-keys"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "AI-powered CV generation using multiple LLM models via OpenRouter with automatic fallback",
+    "Four professional CV templates: Moderno, Clásico, Minimalista, and Creativo",
+    "ATS (Applicant Tracking System) optimized single-column format",
+    "Natural language prompt-based CV editing after generation",
+    "AI field suggestions for experience, summary, education, skills, and more",
+    "Profile photo upload with base64 injection into generated HTML",
+    "PDF export via html2canvas + jsPDF (client-side) or Playwright (server-side)",
+    "Firebase Authentication with Google sign-in and Firestore CV storage",
+    "Dark/light mode with persistent theme preference",
+    "Form data persistence across browser sessions via localStorage"
+  ],
+  "publicApiSurface": [
+    "POST /api/cv/generate — generate a CV HTML from form data, style, and mode",
+    "POST /api/cv/edit — edit an existing CV HTML using a natural language prompt",
+    "POST /api/cv/suggest — get AI field suggestions for a specific CV section context",
+    "POST /api/cv/pdf — generate and download a PDF from CV HTML using Playwright",
+    "generateCV(formData, style, mode) — frontend service function",
+    "editCV(currentHTML, prompt) — frontend service function",
+    "suggestField(userText, context, systemPrompt, examples?) — frontend service function",
+    "downloadPDF(html) — frontend service function",
+    "saveCV(userId, html, formData) — Firestore storage function",
+    "getUserCVs(userId) — retrieve saved CVs from Firestore",
+    "deleteCV(userId, cvId) — delete a CV from Firestore",
+    "CVFormData — main data model for CV generation",
+    "CVStyle: 'moderno' | 'clasico' | 'minimalista' | 'creativo'",
+    "CVMode: 'ats' | 'designed'"
+  ]
+}

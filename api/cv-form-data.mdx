@@ -1,0 +1,251 @@
+---
+title: "CVFormData — the main CV data model"
+sidebarTitle: "CVFormData"
+description: "Complete reference for the CVFormData TypeScript interface used in POST /api/cv/generate. Covers required fields, optional arrays, and nested item types."
+---
+
+`CVFormData` is the primary data structure sent to `/api/cv/generate`. It defines every section of a resume: personal contact information, a professional headline, experience history, education records, skills and tools, language proficiencies, an optional profile photo, and extended optional sections for certifications, volunteer work, and projects. The AI uses this object as the sole source of truth when building the CV HTML — it never invents or supplements data.
+
+## CVFormData fields
+
+<ParamField body="name" type="string" required>
+  The candidate's full name. Used as the primary heading in every template style.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  The candidate's email address. Displayed in the contact section.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  The candidate's phone number, including country code if desired (e.g. `"+503 7000-0000"`).
+</ParamField>
+
+<ParamField body="location" type="string">
+  The candidate's city and country (e.g. `"San Salvador, El Salvador"`).
+</ParamField>
+
+<ParamField body="title" type="string">
+  The professional headline or job title shown beneath the candidate's name (e.g. `"Frontend Developer"`).
+</ParamField>
+
+<ParamField body="summary" type="string">
+  A paragraph-length professional summary. Rendered as the opening section of the CV in most templates.
+</ParamField>
+
+<ParamField body="experience" type="ExperienceItem[]">
+  An array of work experience entries ordered from most to least recent. See [ExperienceItem](#experienceitem) below.
+</ParamField>
+
+<ParamField body="education" type="EducationItem[]">
+  An array of educational background entries. See [EducationItem](#educationitem) below.
+</ParamField>
+
+<ParamField body="skills" type="string[]">
+  A flat list of professional or technical skills (e.g. `["React", "TypeScript", "REST APIs"]`).
+</ParamField>
+
+<ParamField body="tools" type="string[]">
+  A flat list of tools, platforms, or software the candidate uses (e.g. `["Vite", "Git", "Figma"]`).
+</ParamField>
+
+<ParamField body="languages" type="string[]">
+  A flat list of spoken languages and proficiency levels (e.g. `["Español (nativo)", "Inglés (avanzado)"]`).
+</ParamField>
+
+<ParamField body="photo" type="string">
+  An optional base64 data URI of the candidate's profile photo (e.g. `"data:image/jpeg;base64,/9j/4AAQ..."`). The backend strips this value before sending to the AI model and re-injects it afterward. Only rendered in `"designed"` mode — ignored in `"ats"` mode.
+</ParamField>
+
+<ParamField body="certifications" type="CertificationItem[]">
+  An optional array of professional certifications or credentials. See [CertificationItem](#certificationitem) below.
+</ParamField>
+
+<ParamField body="volunteer" type="VolunteerItem[]">
+  An optional array of volunteer or community service experiences. See [VolunteerItem](#volunteeritem) below.
+</ParamField>
+
+<ParamField body="projects" type="ProjectItem[]">
+  An optional array of personal or professional projects to highlight. See [ProjectItem](#projectitem) below.
+</ParamField>
+
+## ExperienceItem
+
+Represents a single period of employment.
+
+<ParamField body="company" type="string" required>
+  The name of the employer or organization.
+</ParamField>
+
+<ParamField body="position" type="string" required>
+  The job title or role held at this company.
+</ParamField>
+
+<ParamField body="startDate" type="string" required>
+  The start date in free-text format (e.g. `"Ene 2022"` or `"January 2022"`).
+</ParamField>
+
+<ParamField body="endDate" type="string" required>
+  The end date in free-text format. Use `"Presente"` for the current position.
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  A description of responsibilities, achievements, or key contributions in this role.
+</ParamField>
+
+## EducationItem
+
+Represents a single academic credential.
+
+<ParamField body="institution" type="string" required>
+  The name of the school, university, or training provider.
+</ParamField>
+
+<ParamField body="degree" type="string" required>
+  The degree, diploma, or qualification earned (e.g. `"Ingeniería en Sistemas"`).
+</ParamField>
+
+<ParamField body="startDate" type="string" required>
+  The start date of the program (e.g. `"Ene 2018"`).
+</ParamField>
+
+<ParamField body="endDate" type="string" required>
+  The end date or graduation date (e.g. `"Dic 2022"`).
+</ParamField>
+
+<ParamField body="description" type="string">
+  An optional note about the program, specialization, or academic honors.
+</ParamField>
+
+## CertificationItem
+
+Represents a professional certification or credential.
+
+<ParamField body="name" type="string" required>
+  The name of the certification (e.g. `"AWS Certified Solutions Architect"`).
+</ParamField>
+
+<ParamField body="institution" type="string" required>
+  The issuing organization or body.
+</ParamField>
+
+<ParamField body="date" type="string" required>
+  The date the certification was awarded (e.g. `"Mar 2023"`).
+</ParamField>
+
+<ParamField body="url" type="string">
+  An optional URL to the credential verification page.
+</ParamField>
+
+<ParamField body="expires" type="string">
+  An optional expiry date, if the certification is time-limited.
+</ParamField>
+
+<ParamField body="description" type="string">
+  An optional short description of what the certification covers.
+</ParamField>
+
+## VolunteerItem
+
+Represents a volunteer or community service role.
+
+<ParamField body="organization" type="string" required>
+  The name of the organization or initiative.
+</ParamField>
+
+<ParamField body="role" type="string" required>
+  The role or responsibility held during the volunteer engagement.
+</ParamField>
+
+<ParamField body="startDate" type="string" required>
+  The start date (e.g. `"Jun 2021"`).
+</ParamField>
+
+<ParamField body="endDate" type="string" required>
+  The end date (e.g. `"Dic 2021"`). Use `"Presente"` for ongoing roles.
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  A description of activities, responsibilities, or impact.
+</ParamField>
+
+## ProjectItem
+
+Represents a personal or professional project.
+
+<ParamField body="title" type="string" required>
+  The project name or title.
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  A brief description of the project's purpose, scope, and outcome.
+</ParamField>
+
+<ParamField body="url" type="string">
+  An optional link to the live project, repository, or case study.
+</ParamField>
+
+<ParamField body="tech" type="string[]" required>
+  An array of technologies, languages, or frameworks used in the project (e.g. `["React", "Node.js", "PostgreSQL"]`).
+</ParamField>
+
+## Full TypeScript interface
+
+```typescript
+interface CVFormData {
+  name: string;
+  email: string;
+  phone: string;
+  location: string;
+  title: string;
+  summary: string;
+  experience: ExperienceItem[];
+  education: EducationItem[];
+  skills: string[];
+  tools: string[];
+  languages: string[];
+  photo?: string;
+  certifications?: CertificationItem[];
+  volunteer?: VolunteerItem[];
+  projects?: ProjectItem[];
+}
+
+interface ExperienceItem {
+  company: string;
+  position: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+}
+
+interface EducationItem {
+  institution: string;
+  degree: string;
+  startDate: string;
+  endDate: string;
+  description?: string;
+}
+
+interface CertificationItem {
+  name: string;
+  institution: string;
+  date: string;
+  url?: string;
+  expires?: string;
+  description?: string;
+}
+
+interface VolunteerItem {
+  organization: string;
+  role: string;
+  startDate: string;
+  endDate: string;
+  description: string;
+}
+
+interface ProjectItem {
+  title: string;
+  description: string;
+  url?: string;
+  tech: string[];
+}
+```

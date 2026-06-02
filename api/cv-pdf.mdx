@@ -1,0 +1,93 @@
+---
+title: "POST /api/cv/pdf — server-side PDF generation with Playwright"
+sidebarTitle: "POST /cv/pdf"
+description: "POST /api/cv/pdf generates a print-quality A4 PDF from CV HTML using headless Chromium via Playwright. Returns binary PDF bytes."
+---
+
+Submit a CV HTML document and receive a binary PDF file. The backend spins up a headless Chromium instance, loads the HTML, waits for fonts and styles to finish rendering, and then exports a print-quality A4 PDF with all background colors and gradients preserved. The resulting PDF is streamed directly back to the client as a file download.
+
+## Request
+
+**Method:** `POST`  
+**Path:** `/api/cv/pdf`  
+**Content-Type:** `application/json`
+
+<ParamField body="html" type="string" required>
+  The complete HTML document to render. This should be the `html` value returned by `/api/cv/generate` or `/api/cv/edit`. Must be a non-empty string.
+</ParamField>
+
+## Behavior
+
+The endpoint follows these steps to produce the PDF:
+
+1. **Launch headless Chromium** via Playwright's `chromium.launch({ headless: true })`.
+2. **Load the HTML** with `page.setContent(html, { waitUntil: "networkidle", timeout: 15000 })`. The `networkidle` condition ensures all inline resources have settled before rendering begins.
+3. **Wait 1200 ms** for web fonts and CSS animations to finish painting before the screenshot pass.
+4. **Generate the PDF** with the following Playwright options:
+   - `format: "A4"`
+   - `printBackground: true` — preserves sidebar colors, gradients, and background fills
+   - All margins set to `"0"` — the HTML's own CSS padding controls the whitespace
+   - `preferCSSPageSize: true` — respects `@page` rules embedded in the HTML's `<style>` block
+5. **Stream the PDF buffer** back to the client and close the browser instance in the `finally` block.
+
+## Response
+
+**Status:** `200 OK`
+
+| Header | Value |
+|--------|-------|
+| `Content-Type` | `application/pdf` |
+| `Content-Disposition` | `attachment; filename="mi-cv-skillara.pdf"` |
+| `Content-Length` | Byte length of the PDF buffer |
+
+The response body is raw binary PDF data. Use `--output` in curl or call `response.blob()` in the browser to capture it.
+
+## Error responses
+
+| Status | Condition |
+|--------|-----------|
+| `400` | `html` is missing or not a string |
+| `500` | Playwright failed to launch Chromium, or the page render timed out |
+
+Error responses at `500` are returned as JSON even though the success response is binary:
+
+```json
+{ "error": "Error al generar el PDF. Intentá de nuevo." }
+```
+
+## Example request
+
+```bash
+curl -X POST http://localhost:3001/api/cv/pdf \
+  -H 'Content-Type: application/json' \
+  -d '{"html": "<!DOCTYPE html>..."}' \
+  --output my-cv.pdf
+```
+
+## Frontend usage
+
+The Skillara React frontend calls this endpoint using `fetch` and converts the response to a `Blob` for in-browser download:
+
+```typescript
+const response = await fetch(`${API_URL}/api/cv/pdf`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ html }),
+});
+
+const blob = await response.blob();
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = "mi-cv-skillara.pdf";
+a.click();
+URL.revokeObjectURL(url);
+```
+
+<Note>
+This endpoint requires Playwright and Chromium to be installed on the server. Run `npx playwright install chromium` during backend setup. On Render or similar cloud platforms, add this command to your build script or use the `playwright/chromium` Docker base image.
+</Note>
+
+<Warning>
+The `networkidle` wait combined with the 1200 ms font delay means this endpoint can take 3–8 seconds per request on cold hardware. Do not use this endpoint for bulk PDF generation without a dedicated queue.
+</Warning>

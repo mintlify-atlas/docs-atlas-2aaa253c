@@ -1,47 +1,95 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Get started with Skillara AI in 3 steps"
+sidebarTitle: "Quickstart"
+description: "Learn how to generate your first AI-powered CV with Skillara AI. Choose a template, fill the form, and download a PDF in under two minutes."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
-
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+You can go from a blank form to a professionally styled, downloadable PDF CV in under two minutes. Skillara AI handles all the design and formatting — your job is to provide the information. The steps below walk you through the full flow, from picking a template to exporting the final document.
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+  <Step title="Navigate to the Builder">
+    Open the CV builder in your browser. If you are using the hosted version, go to [cv-builder-skillara.vercel.app/builder](https://cv-builder-skillara.vercel.app/builder). If you are running a self-hosted instance, navigate to `http://localhost:5173/builder` (or the domain where your frontend is deployed).
 
-    ```bash
-    npm install your-package
-    ```
+    The builder page loads immediately with no login required.
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
 
-    ```bash
-    your-cli init
-    ```
+  <Step title="Choose a template">
+    At the top of the builder you will find the template selector. Pick the one that best suits your industry and personal style:
+
+    | Template | Best for |
+    |---|---|
+    | **Moderno** | Tech, finance, and general professional roles — dark blue sidebar with white content column |
+    | **Clásico** | Executive and marketing roles — dark navy header banner with a two-column body |
+    | **Minimalista** | Design, academia, and senior roles — single column, no accent colours, maximum whitespace |
+    | **Creativo** | Creative industries — green gradient sidebar, optional profile photo, language progress bars |
+    | **ATS mode** | Any role where your CV will be parsed by an applicant tracking system — plain black-and-white, single column, no images |
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
 
-    ```bash
-    your-cli start
-    ```
+  <Step title="Fill in your information">
+    The form is divided into three logical sections. Complete them in order:
+
+    <Steps>
+      <Step title="Personal data">
+        Enter your **full name**, **email address**, **phone number**, **location** (city and country), **professional title**, and a short **summary** paragraph. These fields are required — `name` and `email` are validated by the backend before generation begins.
+      </Step>
+      <Step title="Work experience and education">
+        Add one or more work experience entries (company, job title, dates, and a description of your responsibilities) and one or more education entries (institution, degree, and dates). Use the AI suggestion button next to each description field to have the model rewrite your bullet points in professional language.
+      </Step>
+      <Step title="Skills, tools, and languages">
+        List your technical and soft **skills**, the **tools** you work with (frameworks, software, platforms), and the **languages** you speak. The following sections are optional but will be included in the CV if you fill them in: certifications, volunteer work, projects, and a profile photo.
+      </Step>
+    </Steps>
+  </Step>
+
+  <Step title="Generate and download">
+    Once the form is complete, click **Generar CV**. The frontend sends your data to the backend, which builds a prompt and routes it through OpenRouter to the first available AI model. The response is a complete, styled HTML document that renders in the preview panel on the right.
+
+    If you want to adjust the result without re-filling the form, type a natural-language instruction into the **PromptBar** below the preview — for example, *"Cambia el color de los títulos a verde"* or *"Agrega una sección de referencias"* — and the model will edit the HTML accordingly.
+
+    When you are satisfied with the preview, click **Descargar PDF**. The frontend sends the HTML to `POST /api/cv/pdf`, which uses Playwright to render it in a headless Chromium browser and returns a print-quality A4 PDF named `mi-cv-skillara.pdf`.
   </Step>
 </Steps>
 
 <Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
-
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
+  Your form data is automatically saved to `localStorage` as you type. If you accidentally close the tab or refresh the page, all your information will still be there when you return — no work lost.
 </Tip>
+
+<Note>
+  If you log in with your Google account, each generated CV is also saved to your personal dashboard at `/dashboard`. You can revisit, re-edit, and re-download any previously generated CV at any time.
+</Note>
+
+## Call the API directly
+
+Developers who want to integrate CV generation into their own tools can call the backend REST API without using the frontend UI. The following example generates a CV in the `moderno` style using the `designed` rendering mode:
+
+```bash
+curl -X POST https://your-backend-url/api/cv/generate \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "formData": {
+      "name": "Ana García",
+      "email": "ana@example.com",
+      "phone": "+503 7000-0000",
+      "location": "San Salvador, El Salvador",
+      "title": "Frontend Developer",
+      "summary": "Desarrolladora web con 3 años de experiencia.",
+      "experience": [],
+      "education": [],
+      "skills": ["React", "TypeScript"],
+      "tools": ["Vite", "Git"],
+      "languages": ["Español", "Inglés"]
+    },
+    "style": "moderno",
+    "mode": "designed"
+  }'
+```
+
+The response is a JSON object with a single `html` key containing the complete, styled HTML document:
+
+```json
+{
+  "html": "<!DOCTYPE html><html>...</html>"
+}
+```
+
+Valid values for `style` are `moderno`, `clasico`, `minimalista`, and `creativo`. Valid values for `mode` are `designed` and `ats`. If you pass an unrecognised value, the backend silently falls back to `moderno` / `designed`. Both `name` and `email` inside `formData` are required; the request will return a `400` error if either is missing.

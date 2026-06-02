@@ -1,20 +1,60 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "Skillara AI: AI-Powered CV Builder"
+sidebarTitle: "Home"
+description: "Generate, style, and export professional resumes in minutes using AI. Four designer templates, ATS optimization, and natural language editing."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+Skillara AI lets you build a professional resume in under two minutes. Fill in your experience, choose a template, and the AI generates polished HTML — ready to preview, edit with plain-language prompts, and export as PDF.
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get your first AI-generated CV in three steps
+  </Card>
+  <Card title="CV Builder Guide" icon="file-pen" href="/guides/cv-builder">
+    Walk through the four-step form and generation flow
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Integrate CV generation directly into your own app
+  </Card>
+  <Card title="Self-Hosting" icon="server" href="/self-hosting/setup">
+    Deploy the backend and frontend on your own infrastructure
+  </Card>
+</CardGroup>
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+## How It Works
+
+<Steps>
+  <Step title="Choose a template">
+    Pick from four professional designs — Moderno, Clásico, Minimalista, or Creativo — or select ATS mode for parser-safe plain-text output.
+  </Step>
+  <Step title="Fill in your details">
+    Complete a guided four-step form: personal info, work experience & education, and skills. All data persists in your browser session automatically.
+  </Step>
+  <Step title="Generate with AI">
+    The backend routes your form data to the best available LLM via OpenRouter, producing a complete, styled HTML resume in seconds.
+  </Step>
+  <Step title="Edit, save, and export">
+    Refine the output using plain-language prompts, save to your dashboard (requires login), and download a print-ready PDF.
+  </Step>
+</Steps>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Four Visual Templates" icon="palette" href="/guides/templates">
+    Designer-crafted layouts including a sidebar-based modern style, a two-column executive classic, a single-column minimalist, and a creative green-gradient design.
+  </Card>
+  <Card title="ATS Optimization" icon="magnifying-glass" href="/guides/ats-mode">
+    Single-column, keyword-friendly format with no tables, images, or decorative elements — compatible with Workday, Greenhouse, Evaluar, and similar parsers.
+  </Card>
+  <Card title="AI Field Suggestions" icon="wand-magic-sparkles" href="/guides/ai-suggestions">
+    Get instant professional rewrites for experience descriptions, summaries, skills, and more using the in-form AI suggestion tool.
+  </Card>
+  <Card title="PDF Export" icon="file-pdf" href="/guides/pdf-export">
+    Client-side PDF generation with html2canvas and jsPDF, preserving colors, fonts, and layout at A4 size.
+  </Card>
+</CardGroup>
+
+<Note>
+  Skillara AI is a free, open-source university project. No payment or credit card is required to generate or download CVs.
+</Note>

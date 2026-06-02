@@ -1,0 +1,126 @@
+---
+title: "Deploy Skillara AI on your own infrastructure"
+sidebarTitle: "Setup"
+description: "Step-by-step guide to running Skillara AI locally or in production. Clone the repo, configure environment variables, start the Express backend and Vite frontend."
+---
+
+Skillara AI is composed of two independent services — a React frontend and an Express backend — that can be deployed on any Node.js-compatible hosting platform. The backend is a TypeScript Express application that handles CV generation via OpenRouter, PDF export via Playwright, and optional PostgreSQL persistence through Prisma. The frontend is a React + Vite application that communicates with the backend over a single base URL.
+
+## Prerequisites
+
+Before you begin, make sure you have the following available:
+
+- **Node.js 18+** and **npm** installed on your machine
+- A **PostgreSQL database** (optional — required only for server-side CV storage; Firebase Firestore handles client-side CV persistence by default)
+- A **Firebase project** with Authentication and Firestore enabled (for user auth and client-side data)
+- At least one **OpenRouter API key** for AI-powered CV generation
+
+## Installation
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the Skillara AI repository and enter the project root:
+
+    ```bash
+    git clone https://github.com/CristianParadaLopez/cv-builder.git && cd cv-builder
+    ```
+  </Step>
+
+  <Step title="Install backend dependencies">
+    Move into the `backend` directory and install all Node.js dependencies. The backend uses Express 5, Prisma, the OpenAI SDK (for OpenRouter compatibility), and Playwright for server-side PDF export:
+
+    ```bash
+    cd backend && npm install
+    ```
+  </Step>
+
+  <Step title="Install frontend dependencies">
+    Move into the `frontend` directory and install the React + Vite dependencies:
+
+    ```bash
+    cd ../frontend && npm install
+    ```
+  </Step>
+
+  <Step title="Configure environment variables">
+    Create the required environment files for both services:
+
+    - `backend/.env` — AI keys, database URL, CORS origin, and port
+    - `frontend/.env.local` — backend URL and Firebase credentials
+
+    See the [Environment Variables](/self-hosting/environment-variables) page for the full list of required and optional variables and example file contents.
+  </Step>
+
+  <Step title="Set up the database (optional)">
+    If you want server-side CV storage, apply the Prisma migrations to your PostgreSQL database. Make sure `DATABASE_URL` is set in `backend/.env` before running this command:
+
+    ```bash
+    cd backend && npx prisma migrate deploy
+    ```
+
+    This applies all three migrations in the repository and creates the `User`, `CV`, and `FormCache` tables. See the [Database](/self-hosting/database) page for the full schema reference and migration history.
+  </Step>
+
+  <Step title="Install Playwright for server-side PDF export">
+    The backend uses Playwright with Chromium to render CVs and export them as PDFs server-side. Install the Chromium browser binary:
+
+    ```bash
+    cd backend && npx playwright install chromium
+    ```
+  </Step>
+
+  <Step title="Start the backend">
+    Run the Express server using `ts-node`. The server listens on port `3001` by default (configurable via the `PORT` environment variable):
+
+    ```bash
+    cd backend && npx ts-node src/index.ts
+    ```
+
+    For development with automatic restarts on file changes, use `nodemon`:
+
+    ```bash
+    cd backend && npx nodemon --exec ts-node src/index.ts
+    ```
+
+    When the server starts, it logs all loaded API key names and configured AI model IDs to the console so you can verify your setup at a glance.
+  </Step>
+
+  <Step title="Start the frontend">
+    Start the Vite development server. It opens at `http://localhost:5173` by default and proxies API calls to the backend URL set in `VITE_API_URL`:
+
+    ```bash
+    cd frontend && npm run dev
+    ```
+  </Step>
+</Steps>
+
+## Production deployment tips
+
+The two services are deployed independently and can be hosted on any platform that supports Node.js.
+
+**Backend — Render, Railway, or any Node.js host**
+
+The backend has no build step for production — it runs directly with `ts-node` or you can compile it first with `tsc`. Set the `PORT` environment variable to the port your host assigns, and set `FRONTEND_URL` to your deployed frontend URL so CORS is allowed:
+
+```bash
+PORT=8080
+FRONTEND_URL="https://your-frontend.vercel.app"
+```
+
+The backend already allows requests from `http://localhost:5173`, `http://localhost:3000`, and two known Vercel deployment URLs in addition to the `FRONTEND_URL` value.
+
+**Frontend — Vercel**
+
+The `frontend/` directory is pre-configured for Vercel. Running `npm run build` produces an optimised `dist/` folder. The `vercel.json` file in the repo already includes SPA rewrite rules so all routes resolve to `index.html`:
+
+```json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+Set `VITE_API_URL` in your Vercel environment settings to point to your deployed backend URL before building.
+
+<Note>
+  Firebase Auth and Firestore are used client-side only through the Firebase JavaScript SDK. No Firebase Admin SDK is needed on the backend for the current feature set — all authentication state is managed in the browser.
+</Note>

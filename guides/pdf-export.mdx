@@ -1,0 +1,156 @@
+---
+title: "Exporting your CV as a PDF from Skillara AI"
+sidebarTitle: "PDF Export"
+description: "Download your Skillara AI CV as a high-quality A4 PDF. Learn about the client-side html2canvas + jsPDF pipeline and the server-side Playwright option."
+---
+
+Once your CV has been generated, Skillara AI gives you two paths to export it as a print-ready A4 PDF. The default **client-side method** runs entirely in your browser using `html2canvas` and `jsPDF` — no server round-trip required. The **server-side method** uses a headless Chromium browser via Playwright and is useful when the client-side renderer misses background colors, gradients, or custom fonts.
+
+---
+
+## Client-side export (default)
+
+The client-side export is triggered by clicking the **Descargar PDF** button in the Builder's result view. The `handleDownload` function in `Builder.tsx` orchestrates the following pipeline:
+
+<Steps>
+  <Step title="Parse the CV HTML">
+    The generated HTML string is parsed with `new DOMParser()` to extract the `<style>` blocks and body content separately.
+  </Step>
+
+  <Step title="Mount an off-screen render container">
+    A hidden `<div>` is appended to `document.body` with the following fixed dimensions and styles:
+
+    ```css
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    width: 794px;
+    min-height: 1123px;
+    background: #ffffff;
+    ```
+
+    The parsed `<style>` elements and body HTML are injected into this container so the CV renders at exact A4 pixel dimensions (794×1123px at 96 dpi).
+  </Step>
+
+  <Step title="Wait for fonts and styles to load">
+    A 1500ms delay lets the browser fully apply all CSS, load any web fonts, and paint background colors before the screenshot is taken.
+  </Step>
+
+  <Step title="Capture with html2canvas">
+    `html2canvas` renders the container to a `<canvas>` element at `scale: 2` (double resolution for crisp output):
+
+    ```javascript
+    const canvas = await html2canvas(container, {
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: "#ffffff",
+      logging: false,
+      width: 794,
+      windowWidth: 794,
+    });
+    ```
+  </Step>
+
+  <Step title="Embed in a jsPDF document">
+    The canvas is converted to a PNG data URL and added to a `jsPDF` document in A4 portrait format (`"p", "mm", "a4"`). The image is scaled to fit the page width exactly.
+
+    **Multi-page handling:** if the content height exceeds a single A4 page, the export loop adds new pages and repositions the image until all content is covered:
+
+    ```javascript
+    while (heightLeft > 0) {
+      position = heightLeft - scaledHeight;
+      pdf.addPage();
+      pdf.addImage(imgData, "PNG", 0, position, scaledWidth, scaledHeight);
+      heightLeft -= pdfHeight;
+    }
+    ```
+  </Step>
+
+  <Step title="Save the file">
+    The completed PDF document is saved to the user's device as `mi-cv-skillara.pdf`.
+  </Step>
+</Steps>
+
+**Fallback:** If `html2canvas` throws an error (for example, due to CORS restrictions on an external image), the Builder opens the raw CV HTML in a new browser tab and calls `window.print()` after an 800ms delay. This gives you a browser print dialog as a last resort.
+
+---
+
+## Server-side export (Playwright)
+
+For CVs where the client-side renderer does not faithfully reproduce background gradients, sidebar colors, or custom CSS, you can use the server-side PDF endpoint instead.
+
+**Endpoint:** `POST /api/cv/pdf`
+
+**Request body:**
+
+```json
+{
+  "html": "<!DOCTYPE html><html>...</html>"
+}
+```
+
+**What the backend does:**
+
+The backend launches a headless Chromium instance via Playwright, sets the HTML content directly, waits for the page to reach `networkidle` state, then waits an additional 1,200ms for font rendering to complete. It then generates the PDF with the following Playwright options:
+
+```javascript
+{
+  format: "A4",
+  landscape: false,
+  printBackground: true,
+  margin: { top: "0", right: "0", bottom: "0", left: "0" },
+  preferCSSPageSize: true
+}
+```
+
+`printBackground: true` ensures that sidebar colors, gradients, and background images are included. `preferCSSPageSize: true` respects the `@page { size: A4 portrait; }` rule embedded in the CV's stylesheet.
+
+**Response:** The endpoint returns a binary PDF with `Content-Type: application/pdf` and `Content-Disposition: attachment; filename="mi-cv-skillara.pdf"`.
+
+You can call the server-side endpoint directly from the command line using `curl`:
+
+```bash
+curl -X POST https://your-backend-url/api/cv/pdf \
+  -H 'Content-Type: application/json' \
+  -d '{"html": "<!DOCTYPE html><html>...</html>"}' \
+  --output my-cv.pdf
+```
+
+Replace the `html` value with your full generated CV HTML string. The `--output` flag saves the binary response directly as a `.pdf` file.
+
+---
+
+## Tips for the best PDF output
+
+<CardGroup cols={2}>
+  <Card title="Moderno and Clásico" icon="layout">
+    Both templates render reliably with the client-side export. The `html2canvas` renderer handles their flat-color sidebars and two-column layouts correctly.
+  </Card>
+  <Card title="Creativo" icon="palette">
+    The green gradient sidebar (`linear-gradient(180deg, #2d9c7e, #1f7a60)`) may appear as a flat color in some browser-side `html2canvas` versions. If your gradient is missing, use the server-side Playwright endpoint for this template.
+  </Card>
+  <Card title="Minimalista" icon="minus">
+    Single-column, no backgrounds, no gradients — the simplest case for both export methods. Either method produces identical output.
+  </Card>
+  <Card title="ATS mode" icon="file-text">
+    Plain black-and-white single-column HTML. Both export methods produce a clean, correctly formatted PDF with no rendering edge cases.
+  </Card>
+</CardGroup>
+
+<Note>
+  Every CV generated by Skillara AI includes the following CSS block at the end of its `<style>` tag, which enforces zero-margin and exact-color printing regardless of browser print settings:
+
+  ```css
+  @media print {
+    body { margin: 0 !important; }
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    @page { margin: 0; size: A4 portrait; }
+  }
+  ```
+
+  This rule is appended automatically by the AI to every generated CV and ensures that both export methods and direct browser printing produce consistent A4 output.
+</Note>

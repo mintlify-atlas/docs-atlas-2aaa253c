@@ -1,0 +1,121 @@
+---
+title: "Managing saved CVs in your Skillara AI dashboard"
+sidebarTitle: "Dashboard"
+description: "The Skillara AI dashboard lists all your saved CVs with creation dates, download links, and delete controls. Requires Google sign-in via Firebase."
+---
+
+The dashboard (`/dashboard`) is a protected page that shows every CV you have saved to your account. It is the central hub for managing your generated resumes — you can view, download, and delete any saved CV from here. Access requires a Google (or email) account sign-in via Firebase Authentication.
+
+## Accessing the dashboard
+
+Navigate directly to `/dashboard` in the browser, or click the **Mis CVs** button in the Builder navbar while you are signed in. Unauthenticated visitors are automatically redirected to `/login` by `ProtectedRoute` before the dashboard renders.
+
+Once you land on the dashboard, the page immediately fetches your saved CVs by calling `getUserCVs(user.uid)` and renders them in a responsive grid, sorted newest first.
+
+## Saving a CV
+
+After generating a CV in the Builder, click the **Guardar CV** button in the builder interface.
+
+<Steps>
+  <Step title="Authentication check">
+    If you are not currently signed in, you are redirected to `/login`. After authenticating, you are sent back to complete the save.
+  </Step>
+  <Step title="Data is sanitised">
+    Before writing to Firestore, the `saveCV` function recursively strips any `undefined` values from `formData`, replacing them with `null`, so Firestore never rejects the document.
+  </Step>
+  <Step title="Document is created in Firestore">
+    `addDoc` writes a new document to `users/{userId}/cvs` with four fields: `title`, `html`, `formData`, and `createdAt` (set to `serverTimestamp()`).
+  </Step>
+  <Step title="New document ID is returned">
+    `saveCV` returns the Firestore-generated document ID as a `Promise<string>`, which the Builder can use to reference the saved CV immediately.
+  </Step>
+</Steps>
+
+The document written to Firestore has this shape:
+
+```ts
+{
+  title: formData.name || "Mi CV",  // candidate's name from the form
+  html: string,                      // complete generated HTML
+  formData: any,                     // sanitised form values
+  createdAt: serverTimestamp(),      // Firestore server timestamp
+}
+```
+
+## Dashboard features
+
+<CardGroup cols={2}>
+  <Card title="CV Grid" icon="grid-2">
+    All saved CVs are displayed in a responsive grid (1 column on mobile, 2 on medium screens, 3 on large screens), ordered by creation date with the newest CV first.
+  </Card>
+  <Card title="Title & Date" icon="calendar">
+    Each card shows the CV title (sourced from `formData.name`) and the formatted creation date, localised to the `es-AR` locale.
+  </Card>
+  <Card title="Download" icon="download">
+    Clicking **Descargar** triggers a client-side download of the CV as a `.html` file using the browser's Blob URL API — no server round-trip required.
+  </Card>
+  <Card title="Delete" icon="trash">
+    Clicking the delete icon prompts for confirmation, then calls `deleteCV(userId, cvId)` to remove the Firestore document. The card is removed from the UI immediately on success.
+  </Card>
+</CardGroup>
+
+When no CVs have been saved yet, the dashboard shows an empty state with a **Crear mi primer CV** call-to-action button that navigates to `/builder`.
+
+## Data access functions
+
+All Firestore operations for CVs live in `frontend/src/pages/services/cvStorage.ts`. The three exported functions are:
+
+```ts
+import {
+  collection, addDoc, getDocs,
+  deleteDoc, doc, serverTimestamp, query, orderBy
+} from "firebase/firestore";
+import { db } from "../../firebase/config";
+
+// Save a new CV and return its Firestore document ID
+export async function saveCV(
+  userId: string,
+  html: string,
+  formData: any
+): Promise<string> {
+  const ref = collection(db, "users", userId, "cvs");
+  const cleanedFormData = cleanUndefined(formData ?? {});
+  const docRef = await addDoc(ref, {
+    title: cleanedFormData?.name || "Mi CV",
+    html,
+    formData: cleanedFormData,
+    createdAt: serverTimestamp(),
+  });
+  return docRef.id;
+}
+
+// Fetch all CVs for a user, ordered newest first
+export async function getUserCVs(userId: string): Promise<SavedCV[]> {
+  const ref = collection(db, "users", userId, "cvs");
+  const q = query(ref, orderBy("createdAt", "desc"));
+  const snap = await getDocs(q);
+  return snap.docs.map((d) => ({
+    id: d.id,
+    ...(d.data() as Omit<SavedCV, "id">),
+  }));
+}
+
+// Permanently remove a CV document
+export async function deleteCV(userId: string, cvId: string): Promise<void> {
+  await deleteDoc(doc(db, "users", userId, "cvs", cvId));
+}
+```
+
+| Function | Signature | Description |
+|---|---|---|
+| `saveCV` | `(userId, html, formData) => Promise<string>` | Creates a new CV document and returns its generated document ID |
+| `getUserCVs` | `(userId) => Promise<SavedCV[]>` | Returns all CVs for the user, sorted by `createdAt` descending |
+| `deleteCV` | `(userId, cvId) => Promise<void>` | Permanently deletes the specified CV document from Firestore |
+
+<Tip>
+  CV titles default to `formData.name` — the candidate's full name entered in the Builder form. If you regularly save multiple CV variations for the same person (for example, tailored to different job descriptions), consider editing the name field slightly before each save to create a more descriptive title, such as `"Ana García – Backend"` versus `"Ana García – Frontend"`. This makes it much easier to identify the right CV at a glance on the dashboard.
+</Tip>
+
+<Note>
+  Dashboard downloads save CVs as `.html` files. To export a saved CV as a PDF, open the downloaded file in any browser and use the browser's **Print → Save as PDF** function. Alternatively, copy the HTML content and pass it to the Builder's generation endpoint to re-render it inside the app before printing.
+</Note>

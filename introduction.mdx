@@ -1,0 +1,46 @@
+---
+title: "Skillara AI: AI-Powered Resume Builder"
+sidebarTitle: "Introduction"
+description: "Skillara AI generates professional CVs from form data using multiple LLMs via OpenRouter. Free, open-source, with four designer templates and ATS support."
+---
+
+Skillara AI is a free, open-source AI-powered CV and resume generator built as a university project for job seekers in El Salvador and Latin America. You fill out a structured form with your professional information, choose a visual template, and the platform sends your data to a large language model that returns a fully styled, print-ready HTML document in seconds — no design skills or paid subscriptions required. The project is actively used by candidates across the region and requires no account to generate and download a CV.
+
+## What's included
+
+Skillara AI is split into two independently deployable services: a **React frontend** built with Vite and TypeScript and deployed on Vercel, and an **Express backend** running on Node.js with TypeScript. The frontend handles the form, template selection, live preview, and PDF download. The backend manages AI routing, prompt construction, and server-side PDF rendering via Playwright.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Generate your first AI-powered CV in under two minutes with a step-by-step walkthrough.
+  </Card>
+  <Card title="CV Builder Guide" icon="file-pen" href="/guides/cv-builder">
+    Deep dive into the form fields, PromptBar editing, and PDF export options.
+  </Card>
+  <Card title="Templates" icon="palette" href="/guides/templates">
+    Explore the four designer templates and the ATS-safe plain-text mode.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Call the generate, edit, suggest, and PDF endpoints directly from your own application.
+  </Card>
+</CardGroup>
+
+## Templates
+
+Skillara AI ships with four professionally designed CV templates and a dedicated ATS mode:
+
+| Template | Visual style |
+|---|---|
+| **Moderno** | Two-column layout with a dark blue (`#1E293B`) left sidebar and white content column |
+| **Clásico** | Dark navy header banner, light grey left column, white right column |
+| **Minimalista** | Single column, generous whitespace, Helvetica Neue, no accent colours |
+| **Creativo** | Green gradient sidebar (`#2d9c7e`), photo, skill badges, progress bars for languages |
+| **ATS mode** | Single column, black-and-white, parser-safe — no images, no colours, no decorative elements |
+
+## Authentication and storage
+
+Skillara AI uses **Firebase Authentication** with Google OAuth so returning users can save their generated CVs to a personal dashboard. CVs and form data are stored in Firestore under the authenticated user's account. Users who are not logged in can still generate and download CVs; their form data is persisted locally in the browser via `localStorage`.
+
+<Note>
+  Skillara AI is completely free. You do not need to register or log in to generate and download a CV. An account is only required if you want to save CVs to your dashboard and access them later.
+</Note>

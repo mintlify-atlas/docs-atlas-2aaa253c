@@ -1,0 +1,84 @@
+---
+title: "Skillara AI REST API reference overview"
+sidebarTitle: "Overview"
+description: "Skillara AI exposes a REST API on Express 5. Four endpoints handle CV generation, editing, field suggestions, and PDF export. Base URL is configurable."
+---
+
+The Skillara AI backend exposes a REST API built with Express 5 and TypeScript. It is the same API the React frontend uses — you can call it directly from any HTTP client, Postman, or curl without any special tooling.
+
+## Base URL
+
+The backend listens on port `3001` by default. In the React frontend, the base URL is read from the `VITE_API_URL` environment variable and falls back to `http://localhost:3001` when the variable is not set.
+
+```
+http://localhost:3001
+```
+
+In production, the backend is deployed separately (for example on Render) and the frontend on Vercel. Set `VITE_API_URL` in your Vercel project settings to point at the live backend URL.
+
+## Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | /api/cv/generate | Generate a styled CV HTML document from form data |
+| POST | /api/cv/edit | Edit an existing CV HTML using a natural language prompt |
+| POST | /api/cv/suggest | Get AI field suggestions for a specific CV section |
+| POST | /api/cv/pdf | Generate and download a PDF from CV HTML |
+
+<CardGroup cols={2}>
+  <Card title="POST /api/cv/generate" icon="file-code" href="/api/cv-generate">
+    Generate a complete, styled CV HTML document from candidate form data and style preferences.
+  </Card>
+  <Card title="POST /api/cv/edit" icon="pen-to-square" href="/api/cv-edit">
+    Edit an existing CV HTML document using a plain-language instruction prompt.
+  </Card>
+  <Card title="POST /api/cv/suggest" icon="lightbulb" href="/api/cv-suggest">
+    Transform informal text into professional CV language for a specific resume section.
+  </Card>
+  <Card title="POST /api/cv/pdf" icon="file-pdf" href="/api/cv-pdf">
+    Render a CV HTML document to a print-quality A4 PDF using headless Chromium.
+  </Card>
+</CardGroup>
+
+## CORS
+
+The API uses an origin allowlist enforced by the `cors` middleware. The following origins are permitted by default:
+
+- `http://localhost:5173`
+- `http://localhost:3000`
+- `https://cv-builder-livid-two.vercel.app`
+- `https://cv-builder-skillara.vercel.app`
+- The value of the `FRONTEND_URL` environment variable (if set)
+
+For self-hosted deployments, add your frontend origin to the backend `.env` file:
+
+```bash
+FRONTEND_URL=https://your-frontend.example.com
+```
+
+Requests that arrive without an `Origin` header (such as those from Postman, curl, or Render health checks) bypass the CORS check and are allowed through automatically.
+
+## Content-Type
+
+All request bodies must be JSON. Include the `Content-Type: application/json` header on every request except when receiving the PDF response.
+
+```
+Content-Type: application/json
+```
+
+The `/api/cv/pdf` endpoint returns `application/pdf` binary data, not JSON.
+
+## Error format
+
+All error responses use a consistent JSON envelope with an appropriate HTTP status code:
+
+```json
+{ "error": "Descriptive error message" }
+```
+
+Common status codes:
+
+| Code | Meaning |
+|------|---------|
+| 400 | Missing or invalid request body fields |
+| 500 | AI model failure or internal server error |
