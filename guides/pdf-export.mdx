@@ -1,10 +1,10 @@
 ---
-title: "Exporting your CV as a PDF from Skillara AI"
+title: "Exporting your Skillara AI-generated CV as a PDF file"
 sidebarTitle: "PDF Export"
-description: "Download your Skillara AI CV as a high-quality A4 PDF. Learn about the client-side html2canvas + jsPDF pipeline and the server-side Playwright option."
+description: "Download your Skillara AI CV as an A4 PDF using the built-in html2canvas and jsPDF export pipeline, with browser print as a fallback option."
 ---
 
-Once your CV has been generated, Skillara AI gives you two paths to export it as a print-ready A4 PDF. The default **client-side method** runs entirely in your browser using `html2canvas` and `jsPDF` — no server round-trip required. The **server-side method** uses a headless Chromium browser via Playwright and is useful when the client-side renderer misses background colors, gradients, or custom fonts.
+Once your CV has been generated, Skillara AI lets you export it as a print-ready A4 PDF by clicking **Descargar PDF** in the Builder's result view. The export runs entirely in your browser using `html2canvas` and `jsPDF` — no server round-trip required.
 
 ---
 
@@ -76,13 +76,15 @@ The client-side export is triggered by clicking the **Descargar PDF** button in 
 
 ---
 
-## Server-side export (Playwright)
+## Server-side export (not yet available)
 
-For CVs where the client-side renderer does not faithfully reproduce background gradients, sidebar colors, or custom CSS, you can use the server-side PDF endpoint instead.
+The backend controller (`cv.controller.ts`) includes a `handleDownloadPDF` function that uses a headless Chromium browser via Playwright to generate PDFs server-side. This approach produces more faithful output for templates with CSS gradients and custom backgrounds, because Playwright's `printBackground: true` option captures these elements reliably.
 
-**Endpoint:** `POST /api/cv/pdf`
+<Note>
+  `handleDownloadPDF` is implemented in the controller but is **not currently registered in any backend route**. There is no active `POST /api/cv/pdf` endpoint. Until the route is wired up, the server-side path is not accessible from the application or via direct API calls.
+</Note>
 
-**Request body:**
+When the server-side route is eventually exposed, the handler will accept:
 
 ```json
 {
@@ -90,34 +92,18 @@ For CVs where the client-side renderer does not faithfully reproduce background 
 }
 ```
 
-**What the backend does:**
-
-The backend launches a headless Chromium instance via Playwright, sets the HTML content directly, waits for the page to reach `networkidle` state, then waits an additional 1,200ms for font rendering to complete. It then generates the PDF with the following Playwright options:
+It will launch a headless Chromium instance, load the HTML, wait for rendering to complete, then generate the PDF with the following Playwright options:
 
 ```javascript
 {
   format: "A4",
-  landscape: false,
   printBackground: true,
   margin: { top: "0", right: "0", bottom: "0", left: "0" },
   preferCSSPageSize: true
 }
 ```
 
-`printBackground: true` ensures that sidebar colors, gradients, and background images are included. `preferCSSPageSize: true` respects the `@page { size: A4 portrait; }` rule embedded in the CV's stylesheet.
-
-**Response:** The endpoint returns a binary PDF with `Content-Type: application/pdf` and `Content-Disposition: attachment; filename="mi-cv-skillara.pdf"`.
-
-You can call the server-side endpoint directly from the command line using `curl`:
-
-```bash
-curl -X POST https://your-backend-url/api/cv/pdf \
-  -H 'Content-Type: application/json' \
-  -d '{"html": "<!DOCTYPE html><html>...</html>"}' \
-  --output my-cv.pdf
-```
-
-Replace the `html` value with your full generated CV HTML string. The `--output` flag saves the binary response directly as a `.pdf` file.
+`printBackground: true` ensures that sidebar colors, gradients, and background images are included. `preferCSSPageSize: true` respects the `@page { size: A4 portrait; }` rule embedded in the CV's stylesheet. The response will return a binary PDF with `Content-Type: application/pdf` and `Content-Disposition: attachment; filename="mi-cv-skillara.pdf"`.
 
 ---
 
@@ -128,13 +114,13 @@ Replace the `html` value with your full generated CV HTML string. The `--output`
     Both templates render reliably with the client-side export. The `html2canvas` renderer handles their flat-color sidebars and two-column layouts correctly.
   </Card>
   <Card title="Creativo" icon="palette">
-    The green gradient sidebar (`linear-gradient(180deg, #2d9c7e, #1f7a60)`) may appear as a flat color in some browser-side `html2canvas` versions. If your gradient is missing, use the server-side Playwright endpoint for this template.
+    The green gradient sidebar (`linear-gradient(180deg, #2d9c7e, #1f7a60)`) may appear as a flat color in some browser-side `html2canvas` versions. If your gradient is missing, try using the browser's built-in print dialog (Ctrl+P / Cmd+P) as an alternative until the server-side Playwright route is available.
   </Card>
   <Card title="Minimalista" icon="minus">
-    Single-column, no backgrounds, no gradients — the simplest case for both export methods. Either method produces identical output.
+    Single-column, no backgrounds, no gradients — the simplest case for export. The client-side method produces clean, correctly formatted output.
   </Card>
   <Card title="ATS mode" icon="file-text">
-    Plain black-and-white single-column HTML. Both export methods produce a clean, correctly formatted PDF with no rendering edge cases.
+    Plain black-and-white single-column HTML. The client-side export produces a clean, correctly formatted PDF with no rendering edge cases.
   </Card>
 </CardGroup>
 
@@ -152,5 +138,5 @@ Replace the `html` value with your full generated CV HTML string. The `--output`
   }
   ```
 
-  This rule is appended automatically by the AI to every generated CV and ensures that both export methods and direct browser printing produce consistent A4 output.
+  This rule is appended automatically by the AI to every generated CV and ensures that both the client-side export and direct browser printing produce consistent A4 output.
 </Note>

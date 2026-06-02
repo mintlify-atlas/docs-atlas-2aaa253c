@@ -1,36 +1,102 @@
 ---
-title: "POST /api/cv/pdf — server-side PDF generation with Playwright"
-sidebarTitle: "POST /cv/pdf"
-description: "POST /api/cv/pdf generates a print-quality A4 PDF from CV HTML using headless Chromium via Playwright. Returns binary PDF bytes."
+title: "handleDownloadPDF — unregistered PDF controller reference"
+sidebarTitle: "PDF Controller"
+description: "handleDownloadPDF is implemented in cv.controller.ts but not registered in cv.routes.ts. Learn how to wire it up to enable PDF exports when self-hosting."
 ---
 
-Submit a CV HTML document and receive a binary PDF file. The backend spins up a headless Chromium instance, loads the HTML, waits for fonts and styles to finish rendering, and then exports a print-quality A4 PDF with all background colors and gradients preserved. The resulting PDF is streamed directly back to the client as a file download.
+The `handleDownloadPDF` controller function is implemented in `backend/src/controllers/cv.controller.ts` and uses headless Chromium via Playwright to convert a CV HTML document into a print-quality A4 PDF. However, **this function is not currently registered in `backend/src/routes/cv.routes.ts`**, which means calling `POST /api/cv/pdf` against the running server will return a 404. The three routes that are registered are `/generate`, `/edit`, and `/suggest`.
 
-## Request
+<Warning>
+`POST /api/cv/pdf` is **not a callable production endpoint** in the current codebase. The route is absent from `cv.routes.ts`. The documentation below describes what the controller does and how to wire it up if you are self-hosting and want to enable PDF generation on the server.
+</Warning>
+
+## What the controller does
+
+`handleDownloadPDF` accepts a JSON body containing a `html` string, launches a headless Chromium browser using Playwright, loads the HTML, waits for fonts and styles to settle, generates a PDF in memory, and streams it back to the client as a binary file download. The browser is always closed in a `finally` block regardless of whether the PDF generation succeeds or fails.
+
+The complete implementation from `cv.controller.ts`:
+
+```typescript
+export async function handleDownloadPDF(req: Request, res: Response) {
+  let browser = null;
+
+  try {
+    const { html } = req.body;
+
+    if (!html || typeof html !== "string") {
+      return res.status(400).json({ error: "HTML es requerido" });
+    }
+
+    browser = await chromium.launch({ headless: true });
+    const page = await browser.newPage();
+
+    await page.setContent(html, {
+      waitUntil: "networkidle",
+      timeout: 15000,
+    });
+
+    await page.waitForTimeout(1200);
+
+    const pdfBuffer = await page.pdf({
+      format: "A4",
+      printBackground: true,
+      margin: { top: "0", right: "0", bottom: "0", left: "0" },
+      preferCSSPageSize: true,
+    });
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", 'attachment; filename="mi-cv-skillara.pdf"');
+    res.setHeader("Content-Length", pdfBuffer.length);
+    res.send(pdfBuffer);
+
+  } catch (error) {
+    console.error("❌ Error generando PDF:", error);
+    return res.status(500).json({
+      error: "Error al generar el PDF. Intentá de nuevo.",
+    });
+  } finally {
+    if (browser) await browser.close();
+  }
+}
+```
+
+## How to register the route (self-hosting)
+
+To enable the `/api/cv/pdf` endpoint, import `handleDownloadPDF` in `cv.routes.ts` and add a `router.post` call:
+
+```typescript
+// backend/src/routes/cv.routes.ts
+import { Router } from "express";
+import {
+  handleGenerateCV,
+  handleEditCV,
+  handleSuggestField,
+  handleDownloadPDF,          // add this import
+} from "../controllers/cv.controller";
+
+const router = Router();
+
+router.post("/generate", handleGenerateCV);
+router.post("/edit", handleEditCV);
+router.post("/suggest", handleSuggestField);
+router.post("/pdf", handleDownloadPDF);    // add this line
+
+export default router;
+```
+
+After adding the route, restart the backend. The endpoint will be available at `POST /api/cv/pdf`.
+
+## Expected request (once registered)
 
 **Method:** `POST`  
 **Path:** `/api/cv/pdf`  
 **Content-Type:** `application/json`
 
-<ParamField body="html" type="string" required>
-  The complete HTML document to render. This should be the `html` value returned by `/api/cv/generate` or `/api/cv/edit`. Must be a non-empty string.
-</ParamField>
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `html` | `string` | Yes | The complete HTML document to render. Must be a non-empty string. Pass the `html` value returned by `/api/cv/generate` or `/api/cv/edit`. |
 
-## Behavior
-
-The endpoint follows these steps to produce the PDF:
-
-1. **Launch headless Chromium** via Playwright's `chromium.launch({ headless: true })`.
-2. **Load the HTML** with `page.setContent(html, { waitUntil: "networkidle", timeout: 15000 })`. The `networkidle` condition ensures all inline resources have settled before rendering begins.
-3. **Wait 1200 ms** for web fonts and CSS animations to finish painting before the screenshot pass.
-4. **Generate the PDF** with the following Playwright options:
-   - `format: "A4"`
-   - `printBackground: true` — preserves sidebar colors, gradients, and background fills
-   - All margins set to `"0"` — the HTML's own CSS padding controls the whitespace
-   - `preferCSSPageSize: true` — respects `@page` rules embedded in the HTML's `<style>` block
-5. **Stream the PDF buffer** back to the client and close the browser instance in the `finally` block.
-
-## Response
+## Expected response (once registered)
 
 **Status:** `200 OK`
 
@@ -42,7 +108,7 @@ The endpoint follows these steps to produce the PDF:
 
 The response body is raw binary PDF data. Use `--output` in curl or call `response.blob()` in the browser to capture it.
 
-## Error responses
+## Expected error responses (once registered)
 
 | Status | Condition |
 |--------|-----------|
@@ -55,7 +121,7 @@ Error responses at `500` are returned as JSON even though the success response i
 { "error": "Error al generar el PDF. Intentá de nuevo." }
 ```
 
-## Example request
+## Example curl (once registered)
 
 ```bash
 curl -X POST http://localhost:3001/api/cv/pdf \
@@ -64,30 +130,49 @@ curl -X POST http://localhost:3001/api/cv/pdf \
   --output my-cv.pdf
 ```
 
-## Frontend usage
+## Frontend usage reference
 
-The Skillara React frontend calls this endpoint using `fetch` and converts the response to a `Blob` for in-browser download:
+The Skillara React frontend includes a `downloadPDF` function in `frontend/src/pages/services/api.ts` that targets this endpoint. This client-side code exists and calls `POST /api/cv/pdf`, but the call will fail with a 404 until the route is registered on the backend:
 
 ```typescript
-const response = await fetch(`${API_URL}/api/cv/pdf`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ html }),
-});
-
-const blob = await response.blob();
-const url = URL.createObjectURL(blob);
-const a = document.createElement("a");
-a.href = url;
-a.download = "mi-cv-skillara.pdf";
-a.click();
-URL.revokeObjectURL(url);
+export async function downloadPDF(html: string): Promise<Blob> {
+  const response = await fetch(`${API_URL}/api/cv/pdf`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ html }),
+  });
+  if (!response.ok) {
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.error || "Error al generar el PDF");
+    }
+    throw new Error(`Error ${response.status} al generar el PDF`);
+  }
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.includes("application/pdf")) {
+    const text = await response.text();
+    throw new Error(`Respuesta inesperada del servidor: ${text.slice(0, 100)}`);
+  }
+  return response.blob();
+}
 ```
 
+## PDF generation behavior
+
+Once the route is registered, the controller follows these steps:
+
+1. **Validates input** — returns `400` immediately if `html` is missing or not a string.
+2. **Launches headless Chromium** via `chromium.launch({ headless: true })`.
+3. **Loads the HTML** with `page.setContent(html, { waitUntil: "networkidle", timeout: 15000 })`. The `networkidle` condition ensures all inline resources have settled before rendering begins.
+4. **Waits 1200 ms** for web fonts and CSS animations to finish painting.
+5. **Generates the PDF** with `format: "A4"`, `printBackground: true`, zero margins, and `preferCSSPageSize: true` to respect `@page` rules embedded in the HTML's `<style>` block.
+6. **Streams the buffer** back to the client and closes the browser in the `finally` block.
+
 <Note>
-This endpoint requires Playwright and Chromium to be installed on the server. Run `npx playwright install chromium` during backend setup. On Render or similar cloud platforms, add this command to your build script or use the `playwright/chromium` Docker base image.
+Enabling this endpoint requires Playwright and Chromium to be installed on the server. Run `npx playwright install chromium` during backend setup. On Render or similar cloud platforms, add this command to your build script or use a Docker image that includes Chromium.
 </Note>
 
-<Warning>
-The `networkidle` wait combined with the 1200 ms font delay means this endpoint can take 3–8 seconds per request on cold hardware. Do not use this endpoint for bulk PDF generation without a dedicated queue.
-</Warning>
+<Note>
+The `networkidle` wait combined with the 1200 ms font delay means each PDF request can take 3–8 seconds on cold hardware. Consider adding rate limiting before exposing this endpoint publicly.
+</Note>

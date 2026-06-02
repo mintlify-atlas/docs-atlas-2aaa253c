@@ -1,5 +1,5 @@
 ---
-title: "Building your CV with the Skillara AI form"
+title: "Building your CV with the Skillara AI Builder form"
 sidebarTitle: "CV Builder"
 description: "Walk through Skillara AI's four-step guided form: template selection, personal info, work history, and skills. Learn how data persists and how to submit."
 ---
@@ -23,7 +23,7 @@ The Builder page (`/builder`) is a four-step wizard that collects every piece of
     |---|---|---|
     | `name` | ✅ Yes | Full name, max 100 characters |
     | `email` | ✅ Yes | Must be a valid email address |
-    | `phone` | ✅ Yes | Format: `+503 7000-0000`, 8–20 digits |
+    | `phone` | ✅ Yes | Format: `+503 7000-0000`, must match `/^[+]?[\d\s\-()]{8,20}$/` |
     | `location` | ✅ Yes | City and country, e.g. `San Salvador, El Salvador` |
     | `title` | ✅ Yes | Your professional job title or role |
     | `summary` | ✅ Yes | A 3–4 line professional profile, max 500 characters |
@@ -89,7 +89,7 @@ When you return to `/builder`, `usePersistCV` rehydrates the form so your previo
 
 Before the form submits, `CVForm` runs two layers of protection from `utils/validation.ts`:
 
-1. **`sanitizeInput`** — strips `<`, `>`, `javascript:` prefixes, and `on*=` event handler attributes from every text field to prevent XSS injection.
+1. **`sanitizeInput`** — strips `<`, `>`, `javascript:` prefixes, and `on*=` event handler attributes from every text field to prevent XSS injection. It also normalizes all quote characters to a single quote.
 2. **`validateFormData`** — checks required fields, email format (`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`), phone format (`/^[+]?[\d\s\-()]{8,20}$/`), field length limits, and character allowlists. Errors are displayed in a summary banner at the top of the form with links to the offending fields.
 
 After both checks pass, `sanitizeFormData` runs a final `.trim()` across all string fields before the data is sent to the API.

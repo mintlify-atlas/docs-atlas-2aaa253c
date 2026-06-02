@@ -42,7 +42,6 @@ The backend is an **Express 5** server written in TypeScript, running on port `3
 | `POST` | `/api/cv/generate` | Generate a new CV from form data. Requires `name` and `email` in `formData`. |
 | `POST` | `/api/cv/edit` | Edit an existing CV HTML string using a natural-language prompt (max 1000 characters). |
 | `POST` | `/api/cv/suggest` | Improve a single form field value using AI. Accepts `userText`, `context`, and optional `systemPrompt` / `examples`. |
-| `POST` | `/api/cv/pdf` | Render an HTML string to a print-quality A4 PDF using Playwright's headless Chromium. |
 
 **Database schema (Prisma / PostgreSQL):**
 The backend includes a Prisma schema with three models for server-side persistence:
@@ -86,7 +85,7 @@ The following sequence describes the complete path from user input to downloaded
 6. **AI returns complete HTML** for the styled CV document. The backend extracts the HTML (stripping any markdown fences), then re-injects the base64 photo at the `PHOTO_PLACEHOLDER` `src` attribute if a photo was provided.
 7. **Backend returns `{ html }` to the frontend**, which renders it inside the preview iframe.
 8. **User optionally edits** the result by typing a natural-language instruction into the PromptBar. The frontend sends `POST /api/cv/edit` with the current HTML and the instruction; the backend repeats the AI call and returns updated HTML.
-9. **User clicks "Descargar PDF"**. The frontend sends `POST /api/cv/pdf` with the final HTML. The backend launches Playwright's headless Chromium, sets the page content, waits for network idle and font rendering, then generates an A4 PDF with `printBackground: true` and zero margins, and streams it back as `application/pdf`.
+9. **User clicks "Descargar PDF"**. The frontend generates the PDF entirely in the browser using `html2canvas` and `jsPDF` — no additional request is made to the backend. The file is saved locally as `mi-cv-skillara.pdf`.
 
 <CardGroup cols={2}>
   <Card title="Frontend source" icon="react" href="/guides/cv-builder">

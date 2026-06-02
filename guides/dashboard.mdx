@@ -1,14 +1,14 @@
 ---
-title: "Managing saved CVs in your Skillara AI dashboard"
+title: "Managing your saved CVs in the Skillara AI dashboard"
 sidebarTitle: "Dashboard"
-description: "The Skillara AI dashboard lists all your saved CVs with creation dates, download links, and delete controls. Requires Google sign-in via Firebase."
+description: "The Skillara AI dashboard lists all your saved CVs with creation dates, HTML download links, and delete controls. Requires Firebase Authentication."
 ---
 
-The dashboard (`/dashboard`) is a protected page that shows every CV you have saved to your account. It is the central hub for managing your generated resumes — you can view, download, and delete any saved CV from here. Access requires a Google (or email) account sign-in via Firebase Authentication.
+The dashboard (`/dashboard`) is a protected page that shows every CV you have saved to your account. It is the central hub for managing your generated resumes — you can view, download, and delete any saved CV from here. Access requires sign-in via Firebase Authentication (Google OAuth or email/password).
 
 ## Accessing the dashboard
 
-Navigate directly to `/dashboard` in the browser, or click the **Mis CVs** button in the Builder navbar while you are signed in. Unauthenticated visitors are automatically redirected to `/login` by `ProtectedRoute` before the dashboard renders.
+Navigate directly to `/dashboard` in the browser. Unauthenticated visitors are automatically redirected to `/login` by `ProtectedRoute` before the dashboard renders.
 
 Once you land on the dashboard, the page immediately fetches your saved CVs by calling `getUserCVs(user.uid)` and renders them in a responsive grid, sorted newest first.
 
@@ -117,5 +117,5 @@ export async function deleteCV(userId: string, cvId: string): Promise<void> {
 </Tip>
 
 <Note>
-  Dashboard downloads save CVs as `.html` files. To export a saved CV as a PDF, open the downloaded file in any browser and use the browser's **Print → Save as PDF** function. Alternatively, copy the HTML content and pass it to the Builder's generation endpoint to re-render it inside the app before printing.
+  Dashboard downloads save CVs as `.html` files. To export a saved CV as a PDF, open the downloaded file in any browser and use the browser's **Print → Save as PDF** function.
 </Note>

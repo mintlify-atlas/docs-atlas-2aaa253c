@@ -46,7 +46,7 @@ You can go from a blank form to a professionally styled, downloadable PDF CV in 
 
     If you want to adjust the result without re-filling the form, type a natural-language instruction into the **PromptBar** below the preview — for example, *"Cambia el color de los títulos a verde"* or *"Agrega una sección de referencias"* — and the model will edit the HTML accordingly.
 
-    When you are satisfied with the preview, click **Descargar PDF**. The frontend sends the HTML to `POST /api/cv/pdf`, which uses Playwright to render it in a headless Chromium browser and returns a print-quality A4 PDF named `mi-cv-skillara.pdf`.
+    When you are satisfied with the preview, click **Descargar PDF**. The frontend generates the PDF directly in the browser using `html2canvas` and `jsPDF`, producing a print-quality A4 PDF named `mi-cv-skillara.pdf` — no additional server round-trip required.
   </Step>
 </Steps>
 

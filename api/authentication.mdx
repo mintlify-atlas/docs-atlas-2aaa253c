@@ -1,7 +1,7 @@
 ---
-title: "API authentication and CORS configuration"
+title: "Skillara AI API — authentication and CORS configuration"
 sidebarTitle: "Authentication"
-description: "The Skillara AI API has no token-based auth in the current build. CORS restricts origins. Learn how to configure allowed origins for self-hosted deployments."
+description: "Skillara AI has no token-based auth in the current build. CORS restricts browser origins. Configure allowed origins for self-hosted deployments."
 ---
 
 The Skillara AI REST API does not use API keys or bearer tokens in the current implementation. Access control is enforced entirely through a CORS origin allowlist configured in `backend/src/index.ts`. Any HTTP client that sends a valid `Origin` header matching the allowlist — or that sends no `Origin` header at all — can reach the API.

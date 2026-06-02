@@ -1,7 +1,7 @@
 ---
-title: "AI field suggestions and prompt-based CV editing"
+title: "AI field suggestions and prompt-based CV editing in Skillara"
 sidebarTitle: "AI Suggestions"
-description: "Use Skillara AI's inline field suggestions to improve experience descriptions, and the PromptBar to edit any part of your CV using plain language after generation."
+description: "Improve CV fields with Skillara AI's inline suggestions and use the PromptBar to edit your finished CV with plain language instructions."
 ---
 
 Skillara AI offers two distinct AI assistance features that work at different stages of the CV creation process. **Inline field suggestions** help you while you are filling in the form — they transform your informal notes into polished professional text before the CV is even generated. **PromptBar editing** is available after generation and lets you modify the visual design, layout, or content of the finished CV by typing a plain language instruction.
@@ -89,33 +89,35 @@ Type an instruction in the input field and press **Enter** or click **Aplicar**.
 
 The AI receives the entire current CV HTML and your instruction, modifies only what the instruction specifies, and returns the updated HTML. The Builder replaces the current preview with the new result immediately.
 
+**Prompt length limit:** The backend enforces a maximum of 1,000 characters for the `prompt` field. Instructions longer than this are rejected with a validation error.
+
 **Photo handling:** If your CV includes a profile photo, the base64 image data is stripped from the HTML before it is sent to the AI (replaced with the string `PHOTO_PLACEHOLDER`) and re-injected into the response after it returns. This keeps the request payload small and prevents the photo data from interfering with the AI's HTML editing.
 
 ### Example prompts
 
 Here are some effective instructions you can use with the PromptBar:
 
-```
+```text
 Cambia el color de la barra lateral a verde oscuro
 ```
 
-```
+```text
 Agrega una sección de idiomas con inglés avanzado y español nativo
 ```
 
-```
+```text
 Usa una fuente más moderna y aumenta el tamaño de los títulos de sección
 ```
 
-```
+```text
 Mueve los datos de contacto al encabezado en lugar del sidebar
 ```
 
-```
+```text
 Hazlo más compacto para que entre en una sola página
 ```
 
-```
+```text
 Cambia el estilo a minimalista: elimina los colores y la barra lateral
 ```
 

@@ -1,7 +1,7 @@
 ---
-title: "Sign in with Google to save your CVs"
+title: "Firebase Authentication and sign-in flow in Skillara AI"
 sidebarTitle: "Authentication"
-description: "Skillara AI uses Firebase Authentication with Google OAuth. Sign in to save CVs to Firestore, access your dashboard, and persist resumes across devices."
+description: "Skillara AI uses Firebase Authentication with Google OAuth and email/password. Sign in to save CVs to Firestore and access them across devices."
 ---
 
 Skillara AI uses Firebase Authentication for user identity. Sign-in is optional — you can generate and download CVs without an account. An account is required only to save CVs to your personal dashboard, where they persist across sessions and devices.
@@ -92,7 +92,7 @@ function MyComponent() {
 
 ## ProtectedRoute
 
-The `/dashboard` route is wrapped in a `ProtectedRoute` component. If `user` is `null` and `loading` is `false`, the component redirects the visitor to `/login` using React Router's `<Navigate>` with `replace`, preventing the protected URL from appearing in browser history.
+The `/dashboard` route is wrapped in a `ProtectedRoute` component. If `user` is `null`, the component immediately redirects the visitor to `/login` using React Router's `<Navigate>` with `replace`, preventing the protected URL from appearing in browser history. Because `AuthProvider` already suppresses its children until the initial auth check completes, `ProtectedRoute` only ever evaluates once the Firebase identity is known.
 
 ```tsx
 import { Navigate } from "react-router-dom";
@@ -153,7 +153,7 @@ VITE_FIREBASE_APP_ID=your_app_id
   All six variables are required. If any value is missing, `initializeApp` will throw at runtime and the entire frontend will fail to load.
 </Warning>
 
-You also need to enable **Google** (and optionally **Email/Password**) as sign-in providers in the Firebase console under **Authentication → Sign-in method**, and add your domain to the list of **Authorized domains**.
+You also need to enable **Google** and **Email/Password** as sign-in providers in the Firebase console under **Authentication → Sign-in method**, and add your domain to the list of **Authorized domains**.
 
 For a complete walkthrough of all environment variables across both the frontend and backend, see [Environment Variables](/self-hosting/environment-variables).
 

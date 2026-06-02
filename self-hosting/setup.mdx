@@ -4,7 +4,7 @@ sidebarTitle: "Setup"
 description: "Step-by-step guide to running Skillara AI locally or in production. Clone the repo, configure environment variables, start the Express backend and Vite frontend."
 ---
 
-Skillara AI is composed of two independent services — a React frontend and an Express backend — that can be deployed on any Node.js-compatible hosting platform. The backend is a TypeScript Express application that handles CV generation via OpenRouter, PDF export via Playwright, and optional PostgreSQL persistence through Prisma. The frontend is a React + Vite application that communicates with the backend over a single base URL.
+Skillara AI is composed of two independent services — a React frontend and an Express backend — that can be deployed on any Node.js-compatible hosting platform. The backend is a TypeScript Express application that handles CV generation via OpenRouter and optional PostgreSQL persistence through Prisma. The frontend is a React + Vite application that communicates with the backend over a single base URL.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ Before you begin, make sure you have the following available:
   </Step>
 
   <Step title="Install backend dependencies">
-    Move into the `backend` directory and install all Node.js dependencies. The backend uses Express 5, Prisma, the OpenAI SDK (for OpenRouter compatibility), and Playwright for server-side PDF export:
+    Move into the `backend` directory and install all Node.js dependencies. The backend uses Express 5, Prisma, the OpenAI SDK (for OpenRouter compatibility), and Playwright (available as a dependency for future server-side PDF export):
 
     ```bash
     cd backend && npm install
@@ -61,16 +61,18 @@ Before you begin, make sure you have the following available:
     This applies all three migrations in the repository and creates the `User`, `CV`, and `FormCache` tables. See the [Database](/self-hosting/database) page for the full schema reference and migration history.
   </Step>
 
-  <Step title="Install Playwright for server-side PDF export">
-    The backend uses Playwright with Chromium to render CVs and export them as PDFs server-side. Install the Chromium browser binary:
+  <Step title="Install Playwright for PDF export (optional)">
+    Playwright is listed as a backend dependency for future server-side PDF export. The `/api/cv/pdf` route is not yet registered in the current release — PDF export is handled client-side in the browser. If you plan to enable server-side PDF generation, install the Chromium browser binary now:
 
     ```bash
     cd backend && npx playwright install chromium
     ```
+
+    You can safely skip this step for the current feature set.
   </Step>
 
   <Step title="Start the backend">
-    Run the Express server using `ts-node`. The server listens on port `3001` by default (configurable via the `PORT` environment variable):
+    The backend has no `start` script in `package.json`. Run the Express server directly with `ts-node`:
 
     ```bash
     cd backend && npx ts-node src/index.ts
@@ -82,11 +84,11 @@ Before you begin, make sure you have the following available:
     cd backend && npx nodemon --exec ts-node src/index.ts
     ```
 
-    When the server starts, it logs all loaded API key names and configured AI model IDs to the console so you can verify your setup at a glance.
+    The server listens on port `3001` by default (configurable via the `PORT` environment variable). When it starts, it logs all loaded API key names and configured AI model IDs to the console so you can verify your setup at a glance.
   </Step>
 
   <Step title="Start the frontend">
-    Start the Vite development server. It opens at `http://localhost:5173` by default and proxies API calls to the backend URL set in `VITE_API_URL`:
+    Start the Vite development server. It opens at `http://localhost:5173` by default and sends API calls to the backend URL set in `VITE_API_URL`:
 
     ```bash
     cd frontend && npm run dev
@@ -100,7 +102,13 @@ The two services are deployed independently and can be hosted on any platform th
 
 **Backend — Render, Railway, or any Node.js host**
 
-The backend has no build step for production — it runs directly with `ts-node` or you can compile it first with `tsc`. Set the `PORT` environment variable to the port your host assigns, and set `FRONTEND_URL` to your deployed frontend URL so CORS is allowed:
+The backend has no `start` script. For production, compile TypeScript first with `tsc`, then run the compiled output with Node:
+
+```bash
+npx tsc && node dist/index.js
+```
+
+Alternatively, you can run the TypeScript source directly with `ts-node` if your host supports it. Set `PORT` to the port your host assigns and set `FRONTEND_URL` to your deployed frontend URL so CORS is allowed:
 
 ```bash
 PORT=8080

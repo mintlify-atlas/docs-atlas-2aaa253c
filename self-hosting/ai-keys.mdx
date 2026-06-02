@@ -12,7 +12,7 @@ Sign up for a free account at [openrouter.ai](https://openrouter.ai), then navig
 
 ## Setting keys in your environment
 
-Add up to five API keys to `backend/.env`. At least one key is required for CV generation to work. Developer names (`DEV_NAME` variables) are optional and cosmetic — they appear in the server console so you can tell at a glance which key a request used:
+Add up to five API keys to `backend/.env`. At least one key is required for CV generation to work. The `DEV1_NAME` through `DEV5_NAME` variables are optional and cosmetic — they appear in the server console so you can tell at a glance which key a request used:
 
 ```bash
 OPENROUTER_API_KEY_1="sk-or-v1-..."
@@ -45,7 +45,7 @@ The `callWithFallback` function in `backend/src/services/claude.service.ts` impl
 
 <Steps>
   <Step title="Build the combination list">
-    The backend loads all non-empty API keys from the environment and all model IDs from `AI_MODELS`. It then iterates over every key, and for each key iterates over every model — forming an ordered list of `(key, model)` pairs to try.
+    The backend loads all non-empty API keys from the environment and all model IDs from `AI_MODELS`. Keys are tried in the order they appear in the `API_KEYS` array in `claude.service.ts`: **KEY\_2 → KEY\_3 → KEY\_4 → KEY\_5 → KEY\_1**. For each key, every model in `AI_MODELS` is tried left-to-right — forming an ordered list of `(key, model)` pairs to attempt.
   </Step>
 
   <Step title="Create an OpenAI-compatible client">

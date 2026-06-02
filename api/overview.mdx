@@ -1,16 +1,16 @@
 ---
-title: "Skillara AI REST API reference overview"
+title: "Skillara AI REST API overview — base URL and endpoints"
 sidebarTitle: "Overview"
-description: "Skillara AI exposes a REST API on Express 5. Four endpoints handle CV generation, editing, field suggestions, and PDF export. Base URL is configurable."
+description: "Skillara AI exposes a REST API built with Express and TypeScript. Three routes handle CV generation, editing, and AI field suggestions."
 ---
 
-The Skillara AI backend exposes a REST API built with Express 5 and TypeScript. It is the same API the React frontend uses — you can call it directly from any HTTP client, Postman, or curl without any special tooling.
+The Skillara AI backend exposes a REST API built with Express and TypeScript. It is the same API the React frontend uses — you can call it directly from any HTTP client, Postman, or curl without any special tooling.
 
 ## Base URL
 
 The backend listens on port `3001` by default. In the React frontend, the base URL is read from the `VITE_API_URL` environment variable and falls back to `http://localhost:3001` when the variable is not set.
 
-```
+```text
 http://localhost:3001
 ```
 
@@ -18,12 +18,13 @@ In production, the backend is deployed separately (for example on Render) and th
 
 ## Endpoints
 
+The router in `backend/src/routes/cv.routes.ts` registers three endpoints:
+
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | /api/cv/generate | Generate a styled CV HTML document from form data |
 | POST | /api/cv/edit | Edit an existing CV HTML using a natural language prompt |
 | POST | /api/cv/suggest | Get AI field suggestions for a specific CV section |
-| POST | /api/cv/pdf | Generate and download a PDF from CV HTML |
 
 <CardGroup cols={2}>
   <Card title="POST /api/cv/generate" icon="file-code" href="/api/cv-generate">
@@ -35,8 +36,8 @@ In production, the backend is deployed separately (for example on Render) and th
   <Card title="POST /api/cv/suggest" icon="lightbulb" href="/api/cv-suggest">
     Transform informal text into professional CV language for a specific resume section.
   </Card>
-  <Card title="POST /api/cv/pdf" icon="file-pdf" href="/api/cv-pdf">
-    Render a CV HTML document to a print-quality A4 PDF using headless Chromium.
+  <Card title="PDF controller (unregistered)" icon="file-pdf" href="/api/cv-pdf">
+    The handleDownloadPDF controller exists in the codebase but is not wired to a route yet. See the page for wiring instructions.
   </Card>
 </CardGroup>
 
@@ -60,13 +61,11 @@ Requests that arrive without an `Origin` header (such as those from Postman, cur
 
 ## Content-Type
 
-All request bodies must be JSON. Include the `Content-Type: application/json` header on every request except when receiving the PDF response.
+All request bodies must be JSON. Include the `Content-Type: application/json` header on every request.
 
-```
+```text
 Content-Type: application/json
 ```
-
-The `/api/cv/pdf` endpoint returns `application/pdf` binary data, not JSON.
 
 ## Error format
 

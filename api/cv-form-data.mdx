@@ -1,10 +1,10 @@
 ---
-title: "CVFormData — the main CV data model"
+title: "CVFormData — complete CV data model field reference"
 sidebarTitle: "CVFormData"
 description: "Complete reference for the CVFormData TypeScript interface used in POST /api/cv/generate. Covers required fields, optional arrays, and nested item types."
 ---
 
-`CVFormData` is the primary data structure sent to `/api/cv/generate`. It defines every section of a resume: personal contact information, a professional headline, experience history, education records, skills and tools, language proficiencies, an optional profile photo, and extended optional sections for certifications, volunteer work, and projects. The AI uses this object as the sole source of truth when building the CV HTML — it never invents or supplements data.
+`CVFormData` is the primary data structure sent to `/api/cv/generate`. It defines every section of a resume: personal contact information, a professional headline, experience history, education records, skills and tools, language proficiencies, an optional profile photo, and extended optional sections for portfolio items, certifications, volunteer work, and projects. The AI uses this object as the sole source of truth when building the CV HTML — it never invents or supplements data.
 
 ## CVFormData fields
 
@@ -54,6 +54,10 @@ description: "Complete reference for the CVFormData TypeScript interface used in
 
 <ParamField body="photo" type="string">
   An optional base64 data URI of the candidate's profile photo (e.g. `"data:image/jpeg;base64,/9j/4AAQ..."`). The backend strips this value before sending to the AI model and re-injects it afterward. Only rendered in `"designed"` mode — ignored in `"ats"` mode.
+</ParamField>
+
+<ParamField body="portfolio" type="PortfolioItem[]">
+  An optional array of portfolio items showcasing the candidate's work. See [PortfolioItem](#portfolioitem) below.
 </ParamField>
 
 <ParamField body="certifications" type="CertificationItem[]">
@@ -114,6 +118,26 @@ Represents a single academic credential.
 
 <ParamField body="description" type="string">
   An optional note about the program, specialization, or academic honors.
+</ParamField>
+
+## PortfolioItem
+
+Represents a portfolio piece showcasing the candidate's work.
+
+<ParamField body="title" type="string" required>
+  The title or name of the portfolio item.
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  A brief description of the work, its purpose, and outcome.
+</ParamField>
+
+<ParamField body="url" type="string">
+  An optional URL linking to the live work, case study, or hosted example.
+</ParamField>
+
+<ParamField body="tech" type="string[]" required>
+  An array of technologies, languages, or tools used to create the portfolio item (e.g. `["React", "Figma", "Node.js"]`).
 </ParamField>
 
 ## CertificationItem
@@ -204,6 +228,7 @@ interface CVFormData {
   tools: string[];
   languages: string[];
   photo?: string;
+  portfolio?: PortfolioItem[];
   certifications?: CertificationItem[];
   volunteer?: VolunteerItem[];
   projects?: ProjectItem[];
@@ -223,6 +248,13 @@ interface EducationItem {
   startDate: string;
   endDate: string;
   description?: string;
+}
+
+interface PortfolioItem {
+  title: string;
+  description: string;
+  url?: string;
+  tech: string[];
 }
 
 interface CertificationItem {
